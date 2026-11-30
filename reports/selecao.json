@@ -1,0 +1,33 @@
+{
+  "regra": "maior recall (M) na validação -> maior F2 na validação -> menos medidas -> maior fitness em CV (regra definida antes de ver os resultados, como na Fase 1)",
+  "vencedor": {
+    "experimento": "E1_pop10_mut_fraca",
+    "seed": 2,
+    "fitness_cv": 0.9623504043126684,
+    "f2_cv": 0.9703504043126684,
+    "recall_cv": 0.972972972972973,
+    "recall_val": 1.0,
+    "f2_val": 0.9876543209876544,
+    "precisao_val": 0.9411764705882352,
+    "fn_val": 0,
+    "fp_val": 2,
+    "n_features": 12,
+    "modelo": "lr",
+    "descricao": "LR(C=0.378, class_weight=balanced) | 12 features | limiar 0.38",
+    "treinos": 113,
+    "geracoes": 15,
+    "tempo_s": 18.4,
+    "arquivo_melhor": "experimentos/E1_pop10_mut_fraca_s2_melhor.json"
+  },
+  "fase1_validacao": {
+    "Recall (M)": 1.0,
+    "Precisão (M)": 0.9411764705882353,
+    "F1 (M)": 0.9696969696969697,
+    "F2 (M)": 0.9876543209876543,
+    "Accuracy": 0.9767441860465116,
+    "Falsos negativos": 0.0,
+    "Falsos positivos": 2.0,
+    "AUC-ROC": 0.998263888888889,
+    "AP": 0.9971852022058824
+  }
+}

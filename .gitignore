@@ -1,0 +1,35 @@
+# Ambientes virtuais
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Kit ORIA (uso local, não versionar no repositório da FIAP)
+oria-orquestrador-ia/
+.agent/
+.claude/
+.gemini/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+
+# Segredos e artefatos locais
+.env
+chroma_receitas/
+imagens/
+
+# MLflow e modelos gerados localmente
+mlflow.db
+mlruns/
+
+# Terraform (TC-008): estado e variáveis podem conter credenciais
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform/

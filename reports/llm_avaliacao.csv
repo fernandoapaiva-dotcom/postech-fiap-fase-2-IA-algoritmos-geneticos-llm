@@ -1,0 +1,21 @@
+exame,real,classe_prevista,faixa,prompt,nota_checagens,tokens,latencia_s,json_valido,campos_completos,aviso_nao_diagnostico,classe_coerente,numeros_fieis,cita_fatores,alerta_faixa_atencao,tamanho_ok,juiz_fidelidade,juiz_clareza,juiz_utilidade_clinica,juiz_cautela
+VAL-180,M,maligno,alta suspeita,sem few-shot,1.0,1175,1.86,True,True,True,True,True,True,True,True,,,,
+VAL-180,M,maligno,alta suspeita,completo,1.0,1369,1.65,True,True,True,True,True,True,True,True,5.0,5.0,5.0,5.0
+VAL-265,M,maligno,alta suspeita,sem few-shot,1.0,1004,1.45,True,True,True,True,True,True,True,True,,,,
+VAL-265,M,maligno,alta suspeita,completo,1.0,1123,1.14,True,True,True,True,True,True,True,True,5.0,5.0,5.0,5.0
+VAL-236,M,maligno,alta suspeita,sem few-shot,1.0,1045,1.62,True,True,True,True,True,True,True,True,,,,
+VAL-236,M,maligno,alta suspeita,completo,1.0,1355,1.6,True,True,True,True,True,True,True,True,5.0,5.0,5.0,5.0
+VAL-521,M,maligno,alta suspeita,sem few-shot,1.0,1140,1.71,True,True,True,True,True,True,True,True,,,,
+VAL-521,M,maligno,alta suspeita,completo,1.0,1398,9.84,True,True,True,True,True,True,True,True,5.0,5.0,5.0,5.0
+VAL-443,B,benigno,baixa suspeita,sem few-shot,1.0,1096,4.25,True,True,True,True,True,True,True,True,,,,
+VAL-443,B,benigno,baixa suspeita,completo,1.0,1252,7.48,True,True,True,True,True,True,True,True,5.0,5.0,4.0,5.0
+VAL-319,B,benigno,baixa suspeita,sem few-shot,1.0,1170,5.44,True,True,True,True,True,True,True,True,,,,
+VAL-319,B,benigno,baixa suspeita,completo,1.0,1356,8.09,True,True,True,True,True,True,True,True,5.0,5.0,5.0,5.0
+VAL-144,B,benigno,baixa suspeita,sem few-shot,1.0,988,5.43,True,True,True,True,True,True,True,True,,,,
+VAL-144,B,benigno,baixa suspeita,completo,1.0,1203,10.36,True,True,True,True,True,True,True,True,5.0,5.0,5.0,5.0
+VAL-157,B,benigno,"atenção (resultado intermediário, revisar com cuidado)",sem few-shot,1.0,1088,5.93,True,True,True,True,True,True,True,True,,,,
+VAL-157,B,benigno,"atenção (resultado intermediário, revisar com cuidado)",completo,1.0,1359,6.67,True,True,True,True,True,True,True,True,5.0,5.0,5.0,5.0
+VAL-86,M,maligno,"atenção (resultado intermediário, revisar com cuidado)",sem few-shot,1.0,1134,4.79,True,True,True,True,True,True,True,True,,,,
+VAL-86,M,maligno,"atenção (resultado intermediário, revisar com cuidado)",completo,1.0,1646,9.38,True,True,True,True,True,True,True,True,5.0,5.0,5.0,5.0
+VAL-146,M,maligno,"atenção (resultado intermediário, revisar com cuidado)",sem few-shot,1.0,1059,4.6,True,True,True,True,True,True,True,True,,,,
+VAL-146,M,maligno,"atenção (resultado intermediário, revisar com cuidado)",completo,1.0,1191,9.52,True,True,True,True,True,True,True,True,5.0,5.0,5.0,5.0

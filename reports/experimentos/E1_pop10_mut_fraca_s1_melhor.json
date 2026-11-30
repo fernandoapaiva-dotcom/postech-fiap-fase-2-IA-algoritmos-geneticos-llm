@@ -1,0 +1,49 @@
+{
+  "config": {
+    "nome": "E1_pop10_mut_fraca_s1",
+    "tamanho_populacao": 10,
+    "n_geracoes": 15,
+    "prob_cruzamento": 0.9,
+    "prob_mutacao_gene": 0.1,
+    "intensidade_mutacao": 0.05,
+    "prob_mutacao_bit": 0.05,
+    "tamanho_torneio": 3,
+    "elitismo": 2,
+    "hotstart_fase1": true,
+    "paciencia": 8,
+    "penalidade_features": 0.02,
+    "n_jobs_fitness": -1,
+    "seed": 1
+  },
+  "modelo": "lr",
+  "hiperparametros": {
+    "C": 1.3694929143346093,
+    "class_weight": null
+  },
+  "limiar": 0.3579275063960362,
+  "features": [
+    "perimeter_mean",
+    "area_mean",
+    "smoothness_mean",
+    "concavity_mean",
+    "concave points_mean",
+    "radius_se",
+    "texture_se",
+    "smoothness_se",
+    "symmetry_se",
+    "fractal_dimension_se",
+    "radius_worst",
+    "texture_worst",
+    "concavity_worst",
+    "symmetry_worst"
+  ],
+  "fitness": 0.9623265856950067,
+  "metricas_cv": {
+    "f2_cv": 0.97165991902834,
+    "recall_cv": 0.972972972972973,
+    "precisao_cv": 0.9664429530201343,
+    "n_features": 14
+  },
+  "treinos": 114,
+  "tempo_s": 17.53633499999887
+}

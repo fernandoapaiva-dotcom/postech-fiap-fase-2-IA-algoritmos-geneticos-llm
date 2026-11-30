@@ -1,0 +1,9 @@
+# Dependências mínimas da API (a imagem não precisa de jupyter, mlflow, shap...)
+numpy==2.5.3
+pandas==3.0.5
+scikit-learn==1.9.1
+joblib==1.6.0
+fastapi==0.165.0
+uvicorn==0.54.0
+openai==3.60.0
+python-dotenv==1.2.3

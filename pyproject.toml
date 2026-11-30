@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=60"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tc-fase2-otimizacao"
+version = "0.1.0"
+description = "Tech Challenge Fase 2 (POSTECH FIAP): otimização dos modelos de triagem da Fase 1 com algoritmo genético + LLM"
+requires-python = ">=3.12"
+# Dependências fixadas em requirements.txt (que também instala este pacote em modo editável).
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

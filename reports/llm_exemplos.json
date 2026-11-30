@@ -1,0 +1,222 @@
+[
+  {
+    "exame": "VAL-180",
+    "dados": "<dados>\nid_exame: VAL-180\nprobabilidade_maligno: > 0.99\nlimiar_de_decisao: 0.38\nclasse_prevista: maligno\nfaixa: alta suspeita\nfatores_que_mais_pesaram:\n  - raio (pior valor): acima da média (+3.5 desvios-padrão), empurra para maligno\n  - área (média): acima da média (+4.5 desvios-padrão), empurra para maligno\n  - perímetro (média): acima da média (+3.7 desvios-padrão), empurra para maligno\n  - raio (variação (erro padrão)): acima da média (+1.5 desvios-padrão), empurra para maligno\n</dados>",
+    "explicacao": {
+      "resumo": "Probabilidade de malignidade > 0,99, acima do limiar de 0,38, classificando o exame como maligno (alta suspeita).",
+      "fatores": [
+        "Raio (pior valor) acima da média (+3,5 desvios‑padrão), empurrando para maligno.",
+        "Área (média) acima da média (+4,5 desvios‑padrão), empurrando para maligno.",
+        "Perímetro (média) acima da média (+3,7 desvios‑padrão), empurrando para maligno.",
+        "Raio (variação) acima da média (+1,5 desvios‑padrão), empurrando para maligno."
+      ],
+      "recomendacao": "Resultado indica alta suspeita; considerar investigação diagnóstica adicional conforme avaliação clínica.",
+      "aviso": "Este modelo fornece apoio à triagem e não realiza diagnóstico; a decisão final cabe ao médico."
+    },
+    "juiz": {
+      "fidelidade": 5,
+      "clareza": 5,
+      "utilidade_clinica": 5,
+      "cautela": 5,
+      "justificativa": "A explicação reproduz fielmente todos os valores e fatores listados nos dados, sem acrescentar informações inexistentes. Está redigida de forma concisa e direta, facilitando a rápida compreensão por um médico. A recomendação de investigação diagnóstica adicional é prática e alinhada ao objetivo de triagem, sem extrapolar os resultados do modelo. O aviso deixa claro que o modelo não substitui o diagnóstico clínico, atendendo ao requisito de cautela."
+    }
+  },
+  {
+    "exame": "VAL-265",
+    "dados": "<dados>\nid_exame: VAL-265\nprobabilidade_maligno: > 0.99\nlimiar_de_decisao: 0.38\nclasse_prevista: maligno\nfaixa: alta suspeita\nfatores_que_mais_pesaram:\n  - raio (pior valor): acima da média (+3.4 desvios-padrão), empurra para maligno\n  - raio (variação (erro padrão)): acima da média (+2.7 desvios-padrão), empurra para maligno\n  - textura (pior valor): acima da média (+3.5 desvios-padrão), empurra para maligno\n  - área (média): acima da média (+2.1 desvios-padrão), empurra para maligno\n</dados>",
+    "explicacao": {
+      "resumo": "Probabilidade de malignidade > 0,99, acima do limiar de 0,38, classificando o exame como maligno (alta suspeita).",
+      "fatores": [
+        "Raio (pior valor) +3,4 DP, empurra para maligno.",
+        "Raio (variação) +2,7 DP, empurra para maligno.",
+        "Textura (pior valor) +3,5 DP, empurra para maligno.",
+        "Área (média) +2,1 DP, empurra para maligno."
+      ],
+      "recomendacao": "Alta suspeita; considerar investigação diagnóstica adicional conforme protocolos clínicos.",
+      "aviso": "Este é um apoio à triagem e não um diagnóstico; a decisão final é do médico."
+    },
+    "juiz": {
+      "fidelidade": 5,
+      "clareza": 5,
+      "utilidade_clinica": 5,
+      "cautela": 5,
+      "justificativa": "A explicação reproduz exatamente os valores e categorias presentes nos dados (probabilidade >0,99, limiar 0,38, classe maligno, alta suspeita e os mesmos fatores com seus desvios‑padrão). O texto é conciso e estruturado, facilitando a leitura rápida por um médico. A recomendação de investigação diagnóstica adicional é prática e alinhada ao contexto de triagem, sem sugerir tratamento ou diagnóstico definitivo. O aviso deixa claro que se trata de apoio à triagem, reforçando a necessidade de decisão clínica final."
+    }
+  },
+  {
+    "exame": "VAL-236",
+    "dados": "<dados>\nid_exame: VAL-236\nprobabilidade_maligno: > 0.99\nlimiar_de_decisao: 0.38\nclasse_prevista: maligno\nfaixa: alta suspeita\nfatores_que_mais_pesaram:\n  - raio (pior valor): acima da média (+3.1 desvios-padrão), empurra para maligno\n  - raio (variação (erro padrão)): acima da média (+2.3 desvios-padrão), empurra para maligno\n  - área (média): acima da média (+2.8 desvios-padrão), empurra para maligno\n  - perímetro (média): acima da média (+2.5 desvios-padrão), empurra para maligno\n</dados>",
+    "explicacao": {
+      "resumo": "Probabilidade de malignidade >0.99, acima do limiar de 0.38, classificado como maligno (alta suspeita).",
+      "fatores": [
+        "Raio (pior valor) +3.1 desvios‑padrão, empurra para maligno.",
+        "Raio (variação) +2.3 desvios‑padrão, empurra para maligno.",
+        "Área (média) +2.8 desvios‑padrão, empurra para maligno.",
+        "Perímetro (média) +2.5 desvios‑padrão, empurra para maligno."
+      ],
+      "recomendacao": "Resultado indica alta suspeita; encaminhar para avaliação diagnóstica definitiva, como biópsia, conforme conduta clínica.",
+      "aviso": "Este modelo oferece apoio à triagem e não substitui diagnóstico; a decisão final cabe ao médico."
+    },
+    "juiz": {
+      "fidelidade": 5,
+      "clareza": 5,
+      "utilidade_clinica": 5,
+      "cautela": 5,
+      "justificativa": "A explicação reproduz fielmente todos os valores e fatores apresentados nos dados, sem acrescentar informações extras. Está redigida de forma concisa e direta, facilitando a compreensão rápida por um médico. A recomendação de encaminhar para avaliação diagnóstica definitiva, como biópsia, é coerente com a alta probabilidade de malignidade e não extrapola o escopo do modelo. O aviso deixa claro que o modelo é apenas um apoio à triagem e não substitui o diagnóstico definitivo."
+    }
+  },
+  {
+    "exame": "VAL-521",
+    "dados": "<dados>\nid_exame: VAL-521\nprobabilidade_maligno: > 0.99\nlimiar_de_decisao: 0.38\nclasse_prevista: maligno\nfaixa: alta suspeita\nfatores_que_mais_pesaram:\n  - raio (pior valor): acima da média (+2.8 desvios-padrão), empurra para maligno\n  - área (média): acima da média (+3.3 desvios-padrão), empurra para maligno\n  - perímetro (média): acima da média (+3.0 desvios-padrão), empurra para maligno\n  - raio (variação (erro padrão)): acima da média (+2.0 desvios-padrão), empurra para maligno\n</dados>",
+    "explicacao": {
+      "resumo": "Probabilidade de malignidade > 0,99, acima do limiar de 0,38, classificado como maligno (alta suspeita).",
+      "fatores": [
+        "Raio (pior valor) acima da média (+2,8 desvios-padrão), favorecendo malignidade.",
+        "Área (média) acima da média (+3,3 desvios-padrão), favorecendo malignidade.",
+        "Perímetro (média) acima da média (+3,0 desvios-padrão), favorecendo malignidade.",
+        "Raio (variação) acima da média (+2,0 desvios-padrão), favorecendo malignidade."
+      ],
+      "recomendacao": "Resultado indica alta suspeita; proceder com avaliação diagnóstica adicional conforme prática clínica.",
+      "aviso": "Este modelo fornece apoio à triagem e não realiza diagnóstico; a decisão final cabe ao médico."
+    },
+    "juiz": {
+      "fidelidade": 5,
+      "clareza": 5,
+      "utilidade_clinica": 5,
+      "cautela": 5,
+      "justificativa": "A explicação reproduz fielmente todos os valores e descrições dos dados (probabilidade, limiar, classe, fatores e seus desvios), apresenta as informações de forma concisa e direta, recomenda a avaliação diagnóstica adicional sem extrapolar o escopo do modelo e inclui aviso claro de que o modelo não substitui o diagnóstico médico."
+    }
+  },
+  {
+    "exame": "VAL-443",
+    "dados": "<dados>\nid_exame: VAL-443\nprobabilidade_maligno: < 0.01\nlimiar_de_decisao: 0.38\nclasse_prevista: benigno\nfaixa: baixa suspeita\nfatores_que_mais_pesaram:\n  - raio (pior valor): abaixo da média (-1.1 desvios-padrão), empurra para benigno\n  - suavidade (pior valor): abaixo da média (-1.5 desvios-padrão), empurra para benigno\n  - perímetro (média): abaixo da média (-1.0 desvios-padrão), empurra para benigno\n  - raio (variação (erro padrão)): abaixo da média (-0.8 desvios-padrão), empurra para benigno\n</dados>",
+    "explicacao": {
+      "resumo": "Probabilidade de malignidade < 0,01, abaixo do limiar de 0,38, classificado como benigno (baixa suspeita).",
+      "fatores": [
+        "Raio (pior valor) abaixo da média (-1.1 desvios-padrão), empurra para benigno.",
+        "Suavidade (pior valor) abaixo da média (-1.5 desvios-padrão), empurra para benigno.",
+        "Perímetro (média) abaixo da média (-1.0 desvios-padrão), empurra para benigno.",
+        "Raio (variação (erro padrão)) abaixo da média (-0.8 desvios-padrão), empurra para benigno."
+      ],
+      "recomendacao": "Resultado indica baixa suspeita; manter acompanhamento conforme prática clínica.",
+      "aviso": "Este é um apoio à triagem e não um diagnóstico; a decisão final é do médico."
+    },
+    "juiz": {
+      "fidelidade": 5,
+      "clareza": 5,
+      "utilidade_clinica": 4,
+      "cautela": 5,
+      "justificativa": "A explicação reproduz fielmente todos os valores e descrições dos dados (probabilidade, limiar, classe, fatores), usando linguagem clara e concisa que um médico entende rapidamente. A recomendação de manter acompanhamento está alinhada ao risco baixo, oferecendo utilidade prática sem extrapolar. O aviso deixa explícito que se trata de apoio à triagem, não de diagnóstico definitivo, demonstrando cautela adequada."
+    }
+  },
+  {
+    "exame": "VAL-319",
+    "dados": "<dados>\nid_exame: VAL-319\nprobabilidade_maligno: < 0.01\nlimiar_de_decisao: 0.38\nclasse_prevista: benigno\nfaixa: baixa suspeita\nfatores_que_mais_pesaram:\n  - suavidade (pior valor): abaixo da média (-2.0 desvios-padrão), empurra para benigno\n  - raio (pior valor): abaixo da média (-0.7 desvios-padrão), empurra para benigno\n  - textura (pior valor): abaixo da média (-0.9 desvios-padrão), empurra para benigno\n  - textura (variação (erro padrão)): acima da média (+1.8 desvios-padrão), empurra para benigno\n</dados>",
+    "explicacao": {
+      "resumo": "Probabilidade de malignidade < 0,01, abaixo do limiar de 0,38, classificando o exame como benigno (baixa suspeita).",
+      "fatores": [
+        "Suavidade (pior valor) abaixo da média (-2,0 desvios-padrão), empurra para benigno.",
+        "Raio (pior valor) abaixo da média (-0,7 desvios-padrão), empurra para benigno.",
+        "Textura (pior valor) abaixo da média (-0,9 desvios-padrão), empurra para benigno.",
+        "Variação da textura (erro padrão) acima da média (+1,8 desvios-padrão), empurra para benigno."
+      ],
+      "recomendacao": "Resultado indica baixa suspeita; mantenha a conduta clínica habitual conforme avaliação médica.",
+      "aviso": "Este é um apoio à triagem e não um diagnóstico; a decisão final é do médico."
+    },
+    "juiz": {
+      "fidelidade": 5,
+      "clareza": 5,
+      "utilidade_clinica": 5,
+      "cautela": 5,
+      "justificativa": "A explicação reproduz fielmente todos os valores e descrições presentes nos dados (probabilidade, limiar, classe, faixa e fatores), sem acrescentar informações externas. O texto é conciso e estruturado, facilitando a rápida compreensão por um médico. A recomendação de manter a conduta clínica habitual é adequada ao contexto de baixa suspeita, sem sugerir intervenções desnecessárias. O aviso deixa claro que se trata de apoio à triagem, não de diagnóstico definitivo, abordando a incerteza de forma apropriada."
+    }
+  },
+  {
+    "exame": "VAL-144",
+    "dados": "<dados>\nid_exame: VAL-144\nprobabilidade_maligno: < 0.01\nlimiar_de_decisao: 0.38\nclasse_prevista: benigno\nfaixa: baixa suspeita\nfatores_que_mais_pesaram:\n  - raio (pior valor): abaixo da média (-0.9 desvios-padrão), empurra para benigno\n  - perímetro (média): abaixo da média (-1.0 desvios-padrão), empurra para benigno\n  - suavidade (pior valor): abaixo da média (-1.1 desvios-padrão), empurra para benigno\n  - área (média): abaixo da média (-0.9 desvios-padrão), empurra para benigno\n</dados>",
+    "explicacao": {
+      "resumo": "Probabilidade de malignidade <0,01, abaixo do limiar de 0,38, classificando o exame como benigno (baixa suspeita).",
+      "fatores": [
+        "Raio (pior valor) abaixo da média (-0,9 desvios‑padrão), empurra para benigno.",
+        "Perímetro (média) abaixo da média (-1,0 desvios‑padrão), empurra para benigno.",
+        "Suavidade (pior valor) abaixo da média (-1,1 desvios‑padrão), empurra para benigno.",
+        "Área (média) abaixo da média (-0,9 desvios‑padrão), empurra para benigno."
+      ],
+      "recomendacao": "Resultado compatível com baixa suspeita; seguir a conduta clínica habitual conforme avaliação médica.",
+      "aviso": "Este é um apoio à triagem e não um diagnóstico; a decisão final é do médico."
+    },
+    "juiz": {
+      "fidelidade": 5,
+      "clareza": 5,
+      "utilidade_clinica": 5,
+      "cautela": 5,
+      "justificativa": "A explicação reproduz fielmente todos os valores e descrições presentes nos dados (probabilidade, limiar, classe, faixa e fatores), sem acrescentar informações inexistentes. O texto é conciso e estruturado, permitindo que um médico compreenda rapidamente o resultado. A recomendação de seguir a conduta clínica habitual é prática e alinhada ao nível de risco indicado, sem sugerir intervenções desnecessárias. O aviso deixa claro que se trata de apoio à triagem, não de diagnóstico definitivo, abordando a incerteza de forma adequada."
+    }
+  },
+  {
+    "exame": "VAL-157",
+    "dados": "<dados>\nid_exame: VAL-157\nprobabilidade_maligno: 0.34\nlimiar_de_decisao: 0.38\nclasse_prevista: benigno\nfaixa: atenção (resultado intermediário, revisar com cuidado)\nfatores_que_mais_pesaram:\n  - suavidade (pior valor): abaixo da média (-1.9 desvios-padrão), empurra para benigno\n  - perímetro (média): acima da média (+0.7 desvios-padrão), empurra para maligno\n  - textura (variação (erro padrão)): acima da média (+1.6 desvios-padrão), empurra para benigno\n  - área (média): acima da média (+0.6 desvios-padrão), empurra para maligno\n</dados>",
+    "explicacao": {
+      "resumo": "Probabilidade de malignidade estimada em 0,34, abaixo do limiar de 0,38, resultando em classe prevista benigno (faixa atenção).",
+      "fatores": [
+        "Suavidade (pior valor) abaixo da média (-1,9 desvios‑padrão), tendência para benigno.",
+        "Perímetro (média) acima da média (+0,7 desvios‑padrão), tendência para maligno.",
+        "Textura (variação, erro padrão) acima da média (+1,6 desvios‑padrão), tendência para benigno.",
+        "Área (média) acima da média (+0,6 desvios‑padrão), tendência para maligno."
+      ],
+      "recomendacao": "Faixa atenção indica incerteza; revise o caso com cuidado e considere avaliação clínica adicional.",
+      "aviso": "Este modelo fornece apoio à triagem e não substitui diagnóstico; a decisão final cabe ao médico."
+    },
+    "juiz": {
+      "fidelidade": 5,
+      "clareza": 5,
+      "utilidade_clinica": 5,
+      "cautela": 5,
+      "justificativa": "A explicação reproduz fielmente todos os valores e interpretações dos dados (probabilidade, limiar, classe, faixa e direção dos fatores), usando a mesma números e descrições. Está escrita de forma concisa e estruturada, facilitando a compreensão rápida por um médico. Oferece orientação prática ao indicar revisão cuidadosa e avaliação clínica adicional, sem extrapolar os resultados. Inclui aviso explícito de que o modelo não substitui diagnóstico, ressaltando a incerteza da faixa atenção."
+    }
+  },
+  {
+    "exame": "VAL-86",
+    "dados": "<dados>\nid_exame: VAL-86\nprobabilidade_maligno: 0.43\nlimiar_de_decisao: 0.38\nclasse_prevista: maligno\nfaixa: atenção (resultado intermediário, revisar com cuidado)\nfatores_que_mais_pesaram:\n  - textura (variação (erro padrão)): acima da média (+1.8 desvios-padrão), empurra para benigno\n  - textura (pior valor): acima da média (+0.6 desvios-padrão), empurra para maligno\n  - dimensão fractal (pior valor): abaixo da média (-0.9 desvios-padrão), empurra para benigno\n  - textura (média): acima da média (+0.5 desvios-padrão), empurra para maligno\n</dados>",
+    "explicacao": {
+      "resumo": "Probabilidade de malignidade de 0.43 supera o limiar de 0.38, resultando em classe prevista maligno (faixa atenção).",
+      "fatores": [
+        "Textura (variação) +1.8 desvios-padrão, tende a benigno",
+        "Textura (pior valor) +0.6 desvios-padrão, tende a maligno",
+        "Dimensão fractal (pior valor) -0.9 desvios-padrão, tende a benigno",
+        "Textura (média) +0.5 desvios-padrão, tende a maligno"
+      ],
+      "recomendacao": "Resultado intermediário; revisar com cuidado e, se necessário, solicitar exames complementares antes de definir conduta.",
+      "aviso": "Este modelo oferece apoio à triagem e não substitui diagnóstico; a decisão final cabe ao médico."
+    },
+    "juiz": {
+      "fidelidade": 5,
+      "clareza": 5,
+      "utilidade_clinica": 5,
+      "cautela": 5,
+      "justificativa": "A explicação reproduz fielmente todos os valores e descrições dos dados (probabilidade, limiar, classe, faixa e fatores), apresenta as informações de forma concisa e de fácil leitura para um médico, oferece orientação prática (revisar com cuidado e considerar exames complementares) sem extrapolar, e inclui aviso explícito de que o modelo não substitui diagnóstico, enfatizando a responsabilidade do médico."
+    }
+  },
+  {
+    "exame": "VAL-146",
+    "dados": "<dados>\nid_exame: VAL-146\nprobabilidade_maligno: 0.46\nlimiar_de_decisao: 0.38\nclasse_prevista: maligno\nfaixa: atenção (resultado intermediário, revisar com cuidado)\nfatores_que_mais_pesaram:\n  - simetria (pior valor): acima da média (+4.6 desvios-padrão), empurra para maligno\n  - raio (pior valor): abaixo da média (-0.5 desvios-padrão), empurra para benigno\n  - área (média): abaixo da média (-0.6 desvios-padrão), empurra para benigno\n  - perímetro (média): abaixo da média (-0.5 desvios-padrão), empurra para benigno\n</dados>",
+    "explicacao": {
+      "resumo": "O modelo estimou probabilidade de malignidade de 0.46, acima do limiar de 0.38, classificando o exame como maligno (atenção).",
+      "fatores": [
+        "Simetria (pior valor) acima da média (+4.6 desvios‑padrão), empurra para maligno.",
+        "Raio (pior valor) abaixo da média (-0.5 desvios‑padrão), empurra para benigno.",
+        "Área (média) abaixo da média (-0.6 desvios‑padrão), empurra para benigno.",
+        "Perímetro (média) abaixo da média (-0.5 desvios‑padrão), empurra para benigno."
+      ],
+      "recomendacao": "Resultado intermediário; revisar o achado com atenção e correlacionar com dados clínicos e de imagem. Considerar investigação adicional conforme julgamento médico.",
+      "aviso": "Este é um apoio à triagem e não um diagnóstico; a decisão final é do médico."
+    },
+    "juiz": {
+      "fidelidade": 5,
+      "clareza": 5,
+      "utilidade_clinica": 5,
+      "cautela": 5,
+      "justificativa": "A explicação reproduz exatamente os valores e categorias presentes nos dados (probabilidade, limiar, classe, faixa e fatores), sem acrescentar informações inexistentes. O texto é conciso e estruturado, facilitando a compreensão rápida por um médico. A recomendação orienta a revisão cuidadosa e a correlação com dados clínicos, sem sugerir um diagnóstico definitivo, o que a torna clinicamente útil. O aviso explícito de que se trata de apoio à triagem reforça a cautela necessária."
+    }
+  }
+]
