@@ -282,7 +282,14 @@ A avaliação do fitness dos indivíduos de cada geração roda em paralelo (`jo
 Com populações maiores (E3), a fração paralela cresce e o ganho tende a aumentar.
 
 ### 5.3 Serviço
-- **API:** FastAPI **stateless** (`/prever`, `/explicar`, `/metricas`, `/saude`) em Docker. A escala horizontal foi demonstrada com 3 réplicas atrás do nginx (`docker-compose.yml` + `deploy/nginx.conf`): as 3 réplicas subiram saudáveis pelo healthcheck (Print 7), e 9 chamadas seguidas ao `/saude` se distribuíram entre as 3 réplicas (IPs 172.19.0.2, .3 e .4). A distribuição é comprovada pelo header `X-Replica`, que o nginx devolve com o endereço da réplica que atendeu (Print 9). O `/explicar` também respondeu pelo nginx (header `server: nginx/1.27.5`), com latência de ~2 s (2.043 ms), parecida com a da API local (Print 8). Na nuvem, as réplicas viram uma regra de autoscaling (Azure Container Apps, Cloud Run, ECS).
+- **API:** FastAPI **stateless** (`/prever`, `/explicar`, `/metricas`, `/saude`) em Docker. A escala horizontal foi demonstrada com 3 réplicas atrás do nginx (`docker-compose.yml` + `deploy/nginx.conf`): as 3 réplicas subiram saudáveis pelo healthcheck (Print 7), e 9 chamadas seguidas ao `/saude` se distribuíram entre as 3 réplicas (IPs 172.19.0.2, .3 e .4). A distribuição é comprovada pelo header `X-Replica`, que o nginx devolve com o endereço da réplica que atendeu (Print 9). O `/explicar` também respondeu pelo nginx (header `server: nginx/1.27.5`), com latência de ~2 s (2.043 ms), parecida com a da API local (Print 8). No `docker compose`, porém, as réplicas são **fixas**. A escala **automática** foi demonstrada à parte, com Kubernetes (próximo item).
+- **Escalabilidade automática (Kubernetes + HPA):** a mesma imagem da API rodou no **Kubernetes local do Docker Desktop** (cluster kubeadm), com os manifestos em `k8s/` (`deployment.yaml`, `service.yaml`, `hpa.yaml`; passo a passo em `k8s/README.md`). O **HPA (Horizontal Pod Autoscaler)** mede a CPU a cada ~15 s e mantém de **1 a 4 réplicas**, com alvo de **50% de CPU** (em relação à reserva de 250m de cada réplica). O `/explicar` também respondeu pelo Service do Kubernetes, em `localhost:8081` (Print 10). No teste de carga (`scripts/teste_carga.py`, 30 conexões em paralelo por 5 min, chamando o `/prever`):
+  - a CPU foi de **2%** para **399%** (com alvo de 50%, ou seja, cerca de 8× o alvo), e o HPA escalou **sozinho** de **1 para 4 réplicas**, o máximo configurado (Print 11);
+  - as 4 réplicas ficaram `Running`, com **0 reinícios** (Print 12);
+  - a vazão subiu de **~90 para ~260 requisições/s**;
+  - depois da carga, a CPU caiu para 2% e, passada a janela de estabilização de 2 min, o HPA **voltou para 1 réplica** (Print 13).
+
+  Houve ~2% de erros no gerador de carga, explicados na seção 6. O máximo de 4 réplicas é um limite do PC usado no teste, não da solução.
 - **Latência:** o `/explicar` levou **2.984 ms** (~3 s, Print 5b). Pelo `/metricas` (Print 6: média de 1.497 ms nas 2 requisições), o `/prever` levou **~10 ms**. A LLM domina o tempo do `/explicar`, e isso justifica separar as rotas: quem só precisa da classificação não espera pela LLM, e uma falha da LLM não derruba a previsão.
 - **Validação da entrada:** se faltam medidas, a API devolve **422** com a lista das ausentes. Isso aconteceu no teste com o exemplo genérico do Swagger (`/docs`), que não traz as medidas do modelo (seção 6).
 - **Logs e monitoramento:** cada requisição gera um log em JSON (rota, classe, latência, tokens). O `/metricas` agrega requisições por rota, distribuição das classes previstas, latência média e p95, e tokens da LLM. A distribuição das classes é o sinal de *drift*: se a proporção de malignos mudar, algo mudou na entrada.
@@ -315,8 +322,30 @@ Com populações maiores (E3), a fração paralela cresce e o ganho tende a aume
 
 *Print 9: 9 chamadas ao `/saude` pela porta 8080, distribuídas entre as 3 réplicas (172.19.0.2, .3 e .4), segundo o header `X-Replica`.*
 
+![Kubernetes: POST /explicar pelo Service](../reports/prints/print_10_k8s_explicar.jpg)
+
+*Print 10: POST /explicar respondendo pelo Service do Kubernetes (`localhost:8081`).*
+
+![Kubernetes: HPA escalando de 1 para 4 réplicas](../reports/prints/print_11_k8s_hpa_escalando.jpg)
+
+*Print 11: `kubectl get hpa tc-api --watch` durante o teste de carga. A CPU vai de 2% para 399% (alvo de 50%), e as réplicas sobem de 1 para 4, o máximo configurado.*
+
+![Kubernetes: as 4 réplicas em execução](../reports/prints/print_12_k8s_pods.jpg)
+
+*Print 12: `kubectl get pods` no pico da carga, com as 4 réplicas `Running` e 0 reinícios. Três delas foram criadas pelo HPA (idade de 3m48s, contra 8m48s da réplica original).*
+
+![Kubernetes: HPA reduzindo para 1 réplica](../reports/prints/print_13_k8s_hpa_reduzindo.jpg)
+
+*Print 13: depois da carga, a CPU cai para 2–3% e, passada a janela de estabilização de 2 min, o HPA volta para 1 réplica.*
+
 ### 5.4 Implantação em nuvem (opcional)
-A implantação em nuvem é **opcional** no enunciado e **ainda não foi feita**. Ela está planejada na **OCI (Oracle Cloud Infrastructure)** como pontuação extra (item TC-008 do `docs/ROADMAP.md`): uma VM do plano Always Free (ARM/Ampere) rodando o mesmo `docker compose`, com a infraestrutura descrita em Terraform. Se for concluída, será um deploy com **réplicas fixas atrás do nginx, não autoscaling**.
+A implantação em nuvem é **opcional** no enunciado e **ainda não foi concluída**. Ela foi preparada na **OCI (Oracle Cloud Infrastructure)** como pontuação extra (item TC-008 do `docs/ROADMAP.md`), com a infraestrutura como código em **Terraform**, na pasta `infra/oci/` (passo a passo em `infra/oci/README.md`):
+- um **Load Balancer** (Always Free, porta 80), com *round robin* e *health check* em `/saude`. Ele faz o papel do nginx do `docker compose`;
+- um **pool de VMs ARM** (Ampere A1, 1 OCPU e 6 GB cada), em que cada VM roda a mesma imagem da API em Docker;
+- uma regra de **autoscaling por CPU**: de 1 a 2 VMs, sobe acima de 60% e desce abaixo de 20%. O máximo de 2 VMs é o que cabe na cota Always Free;
+- rede em que só o Load Balancer fica exposto: a porta 8000 da API só aceita tráfego de dentro da rede.
+
+**Situação (06/12/2026):** o `Plan` do Terraform foi validado, e o `Apply` criou a rede, o Load Balancer e o pool. A criação das VMs, e por consequência a do autoscaling, ficou bloqueada por **"Out of host capacity"**: faltavam máquinas ARM gratuitas na OCI. Quando houver capacidade, basta rodar o `Apply` de novo. Enquanto isso, a escala automática foi demonstrada localmente, com Kubernetes e HPA (seção 5.3).
 
 ## 6. Desafios enfrentados e soluções
 | Desafio | Solução |
@@ -331,12 +360,13 @@ A implantação em nuvem é **opcional** no enunciado e **ainda não foi feita**
 | Tasks do VS Code falhando sem a extensão Python | Instalação da extensão e seleção do interpretador do `.venv` |
 | Exemplo genérico do Swagger (`/docs`) rejeitado pela API com 422 (medidas ausentes) | Uso de um exame real do dataset como entrada |
 | O nginx enviava todas as requisições para uma única réplica (6 de 6 para a `api-3`), porque resolvia o nome `api` uma vez só, ao ligar. A configuração parecia correta, e o problema só apareceu porque o teste com Docker foi feito de fato | `resolver 127.0.0.11 valid=5s` com `proxy_pass` por variável (o nginx volta a consultar o DNS do Docker), mais `depends_on` com `condition: service_healthy`. O header `X-Replica` comprova a distribuição (Print 9) |
+| ~1.000 erros (~2% das requisições) no teste de carga do Kubernetes, mesmo com **0 reinícios** das réplicas (Print 12). Como as réplicas não caíram, a causa provável está no **gerador de carga**: no Windows, o `teste_carga.py` abre uma conexão nova por requisição e pode **esgotar as portas locais** | Rodar o teste com **menos conexões** (`--conexoes`). Os erros não afetaram a demonstração: o HPA escalou e reduziu normalmente |
 
 ## 7. Limitações
 - Dataset pequeno (569 exames) e de um único centro dos EUA (anos 1990): não representa a população brasileira atual.
 - Validação e teste pequenos (86 exames cada, 32 malignos), com intervalos de confiança largos. A diferença Fase 1 × AG no teste é de 1 exame.
 - As explicações foram avaliadas por checagens automáticas e por uma LLM-juiz (o mesmo modelo que as gerou), **não por médicos**. A amostra é de 10 exames.
-- O Docker e a escala automática foram demonstrados localmente, não em produção.
+- A escala automática foi demonstrada **localmente**, com Kubernetes e HPA (seção 5.3), não em produção. O máximo de **4 réplicas** é um limite do PC usado no teste. A implantação na nuvem (OCI, Terraform em `infra/oci/`) ficou **pendente** por falta de capacidade ARM gratuita ("Out of host capacity", seção 5.4).
 - O ganho do paralelismo foi medido numa única máquina e numa configuração pequena (E1, 5 gerações).
 
 ## 8. Como reproduzir

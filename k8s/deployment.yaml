@@ -1,0 +1,56 @@
+# =============================================================================
+# Deployment: as réplicas da API de triagem no Kubernetes
+# -----------------------------------------------------------------------------
+# Mesma imagem do docker-compose (Dockerfile do projeto). A diferença é que aqui
+# o NÚMERO de réplicas não é fixo: quem decide é o HPA (hpa.yaml), conforme a CPU.
+# Isso só funciona porque a API é STATELESS (ADR 004): qualquer réplica atende
+# qualquer requisição, então dá para criar e remover réplicas a qualquer momento.
+# =============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tc-api
+  labels:
+    app: tc-api
+spec:
+  replicas: 1                     # ponto de partida; depois o HPA assume
+  selector:
+    matchLabels:
+      app: tc-api
+  template:
+    metadata:
+      labels:
+        app: tc-api
+    spec:
+      containers:
+        - name: api
+          image: tc-api:local     # imagem construída localmente com "docker build -t tc-api:local ."
+          imagePullPolicy: Never  # não procura no Docker Hub: usa a imagem local
+          ports:
+            - containerPort: 8000
+          # A chave da LLM vem de um Secret criado a partir do .env (nunca vai para o Git)
+          envFrom:
+            - secretRef:
+                name: tc-llm
+          # O HPA calcula a % de CPU em relação ao "requests". Sem isso ele não funciona.
+          resources:
+            requests:
+              cpu: 250m           # 1/4 de núcleo reservado por réplica
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          # Só recebe tráfego quando o /saude responde (mesma ideia do HEALTHCHECK do Docker)
+          readinessProbe:
+            httpGet:
+              path: /saude
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          # Se travar, o Kubernetes reinicia a réplica sozinho
+          livenessProbe:
+            httpGet:
+              path: /saude
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10

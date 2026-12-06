@@ -102,10 +102,10 @@ Legenda: ✅ atendido · ⚠️ atendido com ressalva (explicada) · ➖ opciona
 
 | Requisito do enunciado | Como atendemos | Onde está |
 |---|---|---|
-| Escalabilidade para variações de demanda ⚠️ | API **sem estado** (*stateless*) com **3 réplicas atrás do nginx**, *healthcheck* e balanceamento **testados**. Fitness em paralelo (`joblib`). **Ressalva:** as réplicas são **fixas**; o autoscaling de verdade fica para a nuvem (ver seção 9) | `docker-compose.yml`, `deploy/nginx.conf` · [ADR 004](docs/adr/004-api-stateless-escala-horizontal.md) |
+| Escalabilidade para variações de demanda ✅ | API **sem estado** (*stateless*) com **3 réplicas atrás do nginx**, *healthcheck* e balanceamento **testados**. **Escala automática** com Kubernetes: o **HPA** (*Horizontal Pod Autoscaler*) cria e remove réplicas pela CPU (de 1 a 4, alvo de 50%). No teste de carga, subiu **sozinho** de 1 para 4 réplicas e voltou para 1 depois (seção 7.8). Fitness em paralelo (`joblib`) | `docker-compose.yml`, `deploy/nginx.conf`, [`k8s/`](k8s/README.md) · [ADR 004](docs/adr/004-api-stateless-escala-horizontal.md) |
 | Monitoramento e logging para *tracking* | **MLflow:** parâmetros, métricas **por geração** e artefatos de cada execução. **API:** logs por requisição e rota `/metricas` (contagem, latência média e p95, classes, tokens) | `src/otimizacao_ag/rastreamento.py`, `src/api_triagem/app.py` |
 | Documentar arquitetura e decisões | Diagrama de arquitetura (Mermaid), 4 ADRs e relatório técnico | `docs/arquitetura.md`, `docs/adr/`, `docs/relatorio_tecnico.md` |
-| Nuvem (opcional, pontuação extra) ➖ | Planejada na **OCI (Oracle Cloud)**, item TC-008 do roadmap | [`docs/ROADMAP.md`](docs/ROADMAP.md) |
+| Nuvem (opcional, pontuação extra) ➖ | Preparada na **OCI (Oracle Cloud)**: Load Balancer + pool de VMs ARM com autoscaling por CPU (1 a 2 VMs). O `Plan` foi validado, mas a criação das VMs ficou bloqueada por "Out of host capacity" (item TC-008 do roadmap) | [`infra/oci/`](infra/oci/README.md) · [`docs/ROADMAP.md`](docs/ROADMAP.md) |
 
 ### Requisito 3: integração com LLM
 
@@ -125,7 +125,7 @@ Legenda: ✅ atendido · ⚠️ atendido com ressalva (explicada) · ➖ opciona
 | Projeto Python estruturado com ambiente virtual | `venv`, `requirements.txt` com versões fixas e pacote instalável (`pyproject.toml`) | raiz do repositório |
 | Documentação detalhada com diagramas | Este README, arquitetura com diagrama, ADRs, relatório e roteiro do vídeo | `docs/` |
 | Testes automatizados | **36 testes** `pytest`, todos rodando **sem internet** (a LLM é simulada nos testes) | `tests/` |
-| IaC, se houver nuvem ➖ | Terraform previsto no TC-008 (OCI) | [`docs/ROADMAP.md`](docs/ROADMAP.md) |
+| IaC, se houver nuvem ➖ | **Terraform** com o provedor OCI (rede, Load Balancer, pool de VMs e autoscaling), validado pelo `Plan`. Fica ➖ enquanto a implantação não for concluída (TC-008) | [`infra/oci/`](infra/oci/README.md) |
 
 ### Entregáveis
 
@@ -225,6 +225,8 @@ flowchart LR
 ├── models/modelo_triagem.joblib  # Modelo vencedor usado pela API
 ├── data/raw/data.csv          # Dataset (Breast Cancer Wisconsin Diagnostic)
 ├── Dockerfile · docker-compose.yml · deploy/nginx.conf   # 3 réplicas + balanceador
+├── k8s/                       # Kubernetes + HPA: escalabilidade automática (1 a 4 réplicas)
+├── infra/oci/                 # Terraform da nuvem (OCI): Load Balancer + VMs com autoscaling
 ├── requirements.txt           # Dependências com versões fixas
 └── .env.exemplo               # Modelo de configuração da LLM (copie para .env)
 ```
@@ -332,7 +334,21 @@ docker compose down
 
 O header `X-Replica` mostra **qual réplica atendeu** cada chamada. Os IPs se alternam, o que prova o balanceamento. O Swagger pelo nginx fica em http://localhost:8080/docs.
 
-### 7.8 Medir o ganho do paralelismo
+### 7.8 Escalabilidade automática com Kubernetes
+
+O `docker compose` roda **réplicas fixas**. Para mostrar a **escala automática**, a mesma imagem roda no **Kubernetes do Docker Desktop**, com um **HPA (Horizontal Pod Autoscaler)** que cria e remove réplicas sozinho conforme a CPU: de **1 a 4 réplicas**, alvo de **50%**. Os manifestos estão em [`k8s/`](k8s/), e o passo a passo completo (ligar o Kubernetes, instalar o medidor de CPU, criar o Secret da LLM e rodar o teste de carga) está em [`k8s/README.md`](k8s/README.md).
+
+Em resumo, depois da preparação:
+
+```powershell
+kubectl apply -f k8s\deployment.yaml -f k8s\service.yaml -f k8s\hpa.yaml
+kubectl get hpa tc-api --watch                                   # terminal 1
+python scripts\teste_carga.py http://localhost:8081 --minutos 5  # terminal 2
+```
+
+**Resultado do teste** (30 conexões, 5 min): a CPU foi de 2% para 399% (alvo de 50%), o HPA subiu de **1 para 4 réplicas**, a vazão foi de ~90 para ~260 requisições/s e, depois da carga, voltou para **1 réplica**. Detalhes e prints 10–13 no relatório técnico, seção 5.3.
+
+### 7.9 Medir o ganho do paralelismo
 
 ```powershell
 python scripts/benchmark_paralelismo.py
@@ -359,7 +375,7 @@ O script compara o AG sequencial com o paralelo, usando só dados de treino.
 
 - **Amostra pequena:** são 32 malignos no teste, então a vantagem do AG (1 exame) não é estatisticamente conclusiva.
 - **Dataset antigo e de um único centro** (EUA, anos 1990): não representa a população brasileira atual.
-- **Escalabilidade com réplicas fixas:** o Docker demonstra réplicas e balanceamento, mas **não sobe réplicas sozinho** conforme a carga. Em produção, o `replicas: 3` vira uma regra de autoscaling na nuvem (planejado na OCI, TC-008).
+- **Escala automática só local:** o autoscaling foi demonstrado com Kubernetes e HPA no Docker Desktop, não em produção. O máximo de **4 réplicas** é um limite do PC. A nuvem (OCI, TC-008, Terraform em [`infra/oci/`](infra/oci/README.md)) ficou pendente por falta de capacidade ARM gratuita ("Out of host capacity").
 - **O LLM-juiz usa o mesmo modelo** que gera as explicações, o que pode deixá-lo mais "benevolente". O ideal é um juiz diferente.
 - **Dependência de um provedor externo de LLM:** o incidente do Groq mostrou isso. A mitigação é o provedor configurável, e dá até para usar um modelo local (Ollama).
 

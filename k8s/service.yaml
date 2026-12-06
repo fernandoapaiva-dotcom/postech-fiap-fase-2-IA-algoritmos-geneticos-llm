@@ -1,0 +1,19 @@
+# =============================================================================
+# Service: o "balanceador" do Kubernetes (substitui o nginx do docker-compose)
+# -----------------------------------------------------------------------------
+# Distribui as requisições entre TODAS as réplicas com o rótulo app=tc-api,
+# inclusive as que o HPA criar depois, sem nenhuma configuração extra.
+# No Docker Desktop, o tipo LoadBalancer fica acessível em http://localhost:8081
+# (porta diferente da 8080 do docker-compose, para não conflitar).
+# =============================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: tc-api
+spec:
+  type: LoadBalancer
+  selector:
+    app: tc-api
+  ports:
+    - port: 8081
+      targetPort: 8000

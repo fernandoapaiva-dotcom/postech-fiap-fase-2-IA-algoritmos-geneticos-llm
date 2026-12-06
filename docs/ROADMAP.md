@@ -89,7 +89,7 @@ flowchart LR
     - Arquivo: `docs/relatorio_tecnico.md`. Campo a preencher: **Grupo: nomes e RMs** (linha 4). A seção de nuvem (5.4) já diz que a implantação é opcional e planejada na OCI (TC-008).
     - Os **links do repositório e do vídeo** (linhas 5 e 6) só existem depois de TC-004 e TC-005, por isso ficam para TC-006.
     - Conferir que todo número do relatório bate com `reports/resultados.md` e os CSVs (fonte única).
-    - O resultado do Docker (TC-001) já está na seção 5.3 (prints 7–9) e na seção 6. Na revisão, conferir também a seção 7 (Limitações): o texto diz que "o Docker e a escala automática foram demonstrados localmente", mas só a escala horizontal com réplicas fixas foi demonstrada, não a automática.
+    - O resultado do Docker (TC-001) já está na seção 5.3 (prints 7–9) e na seção 6. A escala automática (Kubernetes + HPA) já está na seção 5.3 (prints 10–13), na 6 e na 7 *(resolvido em 06/12/2026; a ressalva antiga sobre a seção 7 não vale mais)*.
   - **Pronto quando:** o revisor aprovou e não sobra nenhum `[PREENCHER]` além dos dois links.
 
 - [ ] **TC-004** Criar o repositório no GitHub e enviar o projeto
@@ -154,11 +154,12 @@ flowchart LR
   - **Bloqueia:** — *(não bloqueia nenhum item; se concluído, o resultado entra no relatório em TC-006)*
   - **Valor:** Médio · **Esforço:** Alto · **MoSCoW:** Could
   - **Notas:**
-    - **Servidor:** VM do plano **Always Free da OCI (shape ARM/Ampere A1)** rodando o mesmo `docker compose` (3 réplicas + nginx). A imagem `python:3.13-slim` e a `nginx:1.27-alpine` têm versão ARM64, mas o build precisa ser testado na própria VM.
-    - **IaC:** **Terraform com o provedor OCI** (`oracle/oci`), cobrindo VCN, sub-rede, regras de segurança e a instância.
+    - **Situação em 06/12/2026: bloqueado pela OCI.** O Terraform (em `infra/oci/`) já foi corrigido e validado pelo `Plan`, e o `Apply` criou a rede, o Load Balancer e o pool. A criação das VMs ARM gratuitas, e por consequência a do autoscaling, falhou com **"Out of host capacity"** (a OCI não tinha capacidade Always Free ARM disponível). Quando houver capacidade, basta rodar o `Apply` de novo. Enquanto isso, a escalabilidade automática foi demonstrada localmente com Kubernetes e HPA (ver ✅ Concluídos).
+    - **Servidor:** **Load Balancer** Always Free (porta 80, *health check* em `/saude`, no papel do nginx) na frente de um **pool de VMs ARM/Ampere A1** (1 OCPU e 6 GB cada), cada uma rodando a mesma imagem da API em Docker. **Autoscaling por CPU** de 1 a 2 VMs (sobe acima de 60%, desce abaixo de 20%), dentro da cota Always Free. O build ARM64 da imagem `python:3.13-slim` ainda precisa ser confirmado na própria VM.
+    - **IaC:** **Terraform com o provedor OCI** (`oracle/oci`) em `infra/oci/`, cobrindo VCN, sub-rede, regras de segurança, Load Balancer, pool de VMs e autoscaling. Passo a passo em `infra/oci/README.md`.
     - **Segredos:** o `.env` existe **só no servidor**. Ele nunca entra no Terraform, no repositório nem na imagem; o envio é manual (ex.: `scp`).
-    - **Rede:** a **única porta aberta** para a internet é a **do nginx**. As réplicas da API ficam só na rede interna do Docker. O SSH pode ficar restrito ao IP do grupo, se preciso.
-    - **Relatório:** registrar na seção 5.4 que é um **deploy com réplicas fixas, não autoscaling**. Isso precisa ficar coerente com a seção 5.3 (linha 285), que ainda fala em autoscaling "na nuvem" de forma genérica.
+    - **Rede:** a **única porta aberta** para a internet é a **do Load Balancer** (80). A porta 8000 da API só aceita tráfego de dentro da rede. O SSH é opcional e só fica aberto se for informada uma chave pública.
+    - **Relatório:** a seção 5.4 já descreve a arquitetura do `infra/oci/` e o bloqueio por "Out of host capacity". Se a implantação for concluída, registrar lá o resultado do autoscaling na nuvem.
     - **Restrição:** nada de código novo na aplicação. Os arquivos Terraform são infraestrutura e entram no repositório (sem `*.tfstate` nem `*.tfvars` com credenciais).
   - **Pronto quando:** a API responde pelo IP público da VM, o Terraform está no repositório e a seção 5.4 do relatório foi atualizada com o resultado.
 
@@ -177,6 +178,13 @@ flowchart LR
 ---
 
 ## ✅ Concluídos
+
+- [x] **Autoscaling com Kubernetes (HPA)** *(sem ID)* · concluído 06/12/2026
+  - **O quê:** escalabilidade **automática** do requisito 2, demonstrada localmente no Kubernetes do Docker Desktop (cluster kubeadm), com os manifestos em `k8s/` (`deployment.yaml`, `service.yaml`, `hpa.yaml`). O HPA vai de 1 a 4 réplicas, com alvo de 50% de CPU. Sem mudança na lógica de `src/`.
+  - **Resultado** (`scripts/teste_carga.py`, 30 conexões, 5 min): a CPU foi de 2% para 399% (alvo de 50%); o HPA escalou de 1 para 4 réplicas, o máximo configurado; a vazão subiu de ~90 para ~260 requisições/s; depois da carga, voltou para 1 réplica (prints 10–13).
+  - **Problema encontrado:** ~1.000 erros (~2%) no teste de carga, com 0 reinícios das réplicas. Causa provável: esgotamento de portas do gerador de carga no Windows (uma conexão nova por requisição). Mitigação: menos conexões no teste.
+  - **Documentado em:** relatório 5.3 (texto + prints 10–13), 6 (nova linha de desafio) e 7 (limitação); `README.md` (requisito 2 ✅ e seção 7.8); `docs/arquitetura.md` §4; `docs/checklist_entrega.md`.
+  - **Limite:** o máximo de 4 réplicas é limite do PC. A versão na nuvem ficou pendente (ver TC-008).
 
 - [x] **TC-001** Testar o deploy com Docker (API com 3 réplicas + nginx) · concluído 29/11/2026
   - **MoSCoW:** Should · **Valor:** Alto · **Esforço:** Médio · **Responsável:** [PREENCHER]
