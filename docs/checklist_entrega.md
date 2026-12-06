@@ -15,10 +15,10 @@ Cada linha é um requisito do enunciado (`IADT - Fase 2 - Tech challenge.pdf`), 
 ## 2. Escalabilidade e monitoramento
 | Requisito | Onde está | Status |
 |---|---|---|
-| Recursos de escalabilidade automática para variações de demanda | API stateless + `docker-compose.yml` (réplicas) + `docs/arquitetura.md` §4 + fitness paralelo + Docker testado (3 réplicas + nginx, prints 7–9 no relatório 5.3) | ✅ |
+| Recursos de escalabilidade automática para variações de demanda | API stateless + `docker-compose.yml` (réplicas) + `docs/arquitetura.md` §4 + fitness paralelo + Docker testado (3 réplicas + nginx, prints 7–9 no relatório 5.3) + **autoscaling com Kubernetes e HPA** (`k8s/`, de 1 a 4 réplicas pela CPU, testado com carga: prints 10–13 no relatório 5.3) | ✅ |
 | Monitoramento e logging para tracking de desempenho | MLflow (`rastreamento.py`), logs JSON e `/metricas` da API | ✅ |
 | Documentar arquitetura e decisões | `docs/arquitetura.md`, `docs/adr/001–004` | ✅ |
-| (Opcional, extra) Implantação em nuvem | planejada na OCI (Oracle Cloud), VM Always Free com `docker compose`: TC-008 do `docs/ROADMAP.md` + relatório 5.4 | ➖ opcional |
+| (Opcional, extra) Implantação em nuvem | preparada na OCI (Oracle Cloud): Load Balancer + pool de VMs ARM Always Free com autoscaling por CPU (1 a 2 VMs), em `infra/oci/` + relatório 5.4 + TC-008 do `docs/ROADMAP.md`. Pendente: a criação das VMs falhou com "Out of host capacity" (sem capacidade ARM gratuita) | ➖ opcional |
 
 ## 3. Integração com LLMs
 | Requisito | Onde está | Status |
@@ -35,7 +35,7 @@ Cada linha é um requisito do enunciado (`IADT - Fase 2 - Tech challenge.pdf`), 
 | Projeto Python estruturado com ambiente virtual (venv) | `pyproject.toml`, `requirements.txt`, `src/` | ✅ |
 | Documentação detalhada com diagramas de arquitetura | `README.md`, `docs/` | ✅ |
 | Testes automatizados | `tests/` (36 testes, `pytest`) | ✅ |
-| (Se nuvem) Infraestrutura como código | planejada em Terraform (provedor OCI): TC-008 do `docs/ROADMAP.md` | ➖ opcional |
+| (Se nuvem) Infraestrutura como código | Terraform (provedor OCI) em `infra/oci/`, validado pelo `Plan`. Passa a ✅ quando a implantação for concluída (TC-008 do `docs/ROADMAP.md`) | ➖ opcional |
 
 ## Entregáveis
 | Entregável | Onde | Status |

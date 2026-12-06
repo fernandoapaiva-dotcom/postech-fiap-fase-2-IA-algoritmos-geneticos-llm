@@ -61,7 +61,7 @@ flowchart LR
 
 2. **Serviço (online, HTTP):** a API é **stateless**, ou seja, o modelo é só leitura e não há sessão.
    - **Escala horizontal:** N réplicas idênticas atrás de um balanceador (demo: `docker compose up --build -d`, que sobe as 3 réplicas definidas em `deploy.replicas`). **Testado localmente:** 3 réplicas saudáveis, e as chamadas pelo nginx se distribuem entre elas, conforme o header `X-Replica` (relatório 5.3, prints 7–9). Para isso, o nginx precisa voltar a resolver o nome `api` no DNS do Docker (`resolver 127.0.0.11 valid=5s` + `proxy_pass` por variável). Sem isso, ele fixa uma única réplica ao ligar.
-   - **Escala automática:** na nuvem, um serviço gerenciado de contêineres ajusta as réplicas pela carga. Exemplos: Azure Container Apps, Google Cloud Run, AWS ECS/Fargate. A regra típica é "1 réplica a cada X requisições simultâneas, mínimo 1, máximo N" ou CPU acima de 70%.
+   - **Escala automática:** **demonstrada localmente com Kubernetes** (Docker Desktop, cluster kubeadm) e **HPA** (*Horizontal Pod Autoscaler*), com os manifestos em `k8s/`. O HPA mede a CPU a cada ~15 s e mantém de 1 a 4 réplicas, com alvo de 50% de CPU e janela de 2 min antes de reduzir. **Testado:** com 30 conexões por 5 min (`scripts/teste_carga.py`), a CPU foi de 2% para 399%, o HPA subiu de 1 para 4 réplicas (vazão de ~90 para ~260 requisições/s) e voltou para 1 depois da carga (relatório 5.3, prints 10–13). O máximo de 4 é limite do PC. Na nuvem, a mesma regra vira um Kubernetes gerenciado ou um serviço de contêineres com autoscaling (Azure Container Apps, Google Cloud Run, AWS ECS/Fargate).
    - **Ponto de atenção:** `/explicar` depende da LLM externa (latência de segundos e limite de requisições do provedor). Mitigações:
      - `/prever` não depende da LLM;
      - falha da LLM não derruba a previsão (já implementado);
@@ -81,4 +81,4 @@ flowchart LR
 - O fitness em CV fica **otimista** depois de centenas de avaliações nas mesmas dobras (visto no experimento E3). A escolha final é na validação, e o teste é usado uma vez.
 - As métricas de `/metricas` são **por réplica e em memória**. Em produção, agregue pelos logs.
 - As explicações foram avaliadas com checagens automáticas e uma LLM-juiz. **Não houve validação por médicos.**
-- O Docker com 3 réplicas foi testado localmente; a nuvem e a escala automática não foram testadas (extra planejado na OCI, TC-008 do `docs/ROADMAP.md`).
+- O Docker com 3 réplicas e a escala automática com Kubernetes + HPA foram testados **localmente** (máximo de 4 réplicas, limite do PC). A nuvem não foi testada: a OCI (Terraform em `infra/oci/`, TC-008 do `docs/ROADMAP.md`) ficou pendente por falta de capacidade ARM gratuita ("Out of host capacity").
