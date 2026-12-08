@@ -1,6 +1,8 @@
 # ADR 002: Fitness = F2 em validação cruzada − penalidade por número de medidas
 
-**Status:** proposta
+**Status:** aceita (07/12/2026). Implementada em `src/otimizacao_ag/fitness.py` (`fbeta_score` com beta=2 e
+`penalidade_features=0.02`). Evidência: `reports/comparativo_teste.csv`. No teste, o vencedor do AG teve recall 1,000
+e 0 falsos negativos com 12 medidas, contra recall 0,969 e 1 falso negativo da Fase 1 com 24.
 
 ## Contexto
 Na triagem, um falso negativo (maligno classificado como benigno) atrasa o tratamento. Na Fase 1, o grupo escolheu **F2** (o recall pesa o dobro da precisão).

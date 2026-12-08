@@ -6,6 +6,13 @@ Duas camadas:
    menção aos fatores, alerta na faixa de atenção e tamanho.
 2. LLM COMO JUIZ (opcional, subjetivo): outra chamada dá nota de 1 a 5 para clareza, utilidade
    clínica e cautela, com justificativa. Útil para comparar versões de prompt; não substitui um médico.
+
+Onde entra no TC: item 3, parte "avaliar a qualidade das interpretações". Os
+resultados estão em reports/llm_avaliacao.csv (etapa 6 de scripts/executar_tc.py).
+
+Por que duas camadas? As checagens automáticas são baratas e objetivas, mas só
+pegam erros "mecânicos". O juiz avalia o que regra nenhuma mede (clareza, utilidade),
+mas é uma LLM julgando outra LLM. Uma cobre o ponto cego da outra.
 """
 
 from __future__ import annotations
@@ -17,10 +24,13 @@ from interpretacao_llm.cliente import ConfigLLM, criar_cliente
 from interpretacao_llm.explicador import Fatos
 
 CAMPOS = ("resumo", "fatores", "recomendacao", "aviso")
+# Captura números como "0,87", "0.87", "87" e um "%" opcional depois.
+# O lookbehind evita pegar pedaços de outro número ou de uma palavra (ex.: "T2").
 _NUMERO = re.compile(r"(?<![\w.,])(\d+[.,]\d+|\d+)\s*(%?)")
 
 
 def _texto(explicacao: dict) -> str:
+    # junta todos os campos (inclusive a lista de fatores) num texto só, para as buscas
     partes = []
     for campo in CAMPOS:
         valor = explicacao.get(campo, "")
@@ -51,13 +61,23 @@ def numeros_fora_dos_dados(texto: str, f: Fatos) -> list[str]:
 
 
 def checar(explicacao: dict | None, f: Fatos, max_palavras: int = 160) -> dict:
-    """Roda todas as checagens. Devolve {nome: bool} + 'nota' (fração aprovada) + 'detalhes'."""
+    """Roda todas as checagens. Devolve {nome: bool} + 'nota' (fração aprovada) + 'detalhes'.
+
+    Parâmetros:
+        explicacao: o dict devolvido pela LLM (ou None, se não veio JSON).
+        f: os fatos que a LLM recebeu (a "verdade" para comparar).
+        max_palavras: limite de tamanho; médico lê com pressa.
+
+    Exemplo: nota 1.0 = passou nas 8 checagens; 0.875 = falhou em 1.
+    As checagens são heurísticas simples (busca de palavras): baratas, mas não perfeitas.
+    """
     if not isinstance(explicacao, dict):
         return {"json_valido": False, "nota": 0.0, "detalhes": {"motivo": "resposta não é JSON"}}
 
     texto = _texto(explicacao)
     baixo = texto.lower()
     suspeitos = numeros_fora_dos_dados(texto, f)
+    # radical, e não a palavra inteira: aceita "maligno", "maligna", "malignidade"...
     radical_classe = "malign" if f.classe_prevista == "maligno" else "benign"
     palavras_fatores = [x["medida"].split(" (")[0].lower() for x in f.fatores]
 
@@ -72,6 +92,7 @@ def checar(explicacao: dict | None, f: Fatos, max_palavras: int = 160) -> dict:
         "alerta_faixa_atencao": ("revis" in baixo or "incert" in baixo) if f.faixa.startswith("atenção") else True,
         "tamanho_ok": len(texto.split()) <= max_palavras,
     }
+    # nota = fração das checagens aprovadas (todas com o mesmo peso)
     checks = [v for v in resultado.values() if isinstance(v, bool)]
     resultado["nota"] = sum(checks) / len(checks)
     resultado["detalhes"] = {"numeros_suspeitos": suspeitos, "palavras": len(texto.split())}
@@ -88,9 +109,16 @@ Responda SOMENTE com JSON: {"fidelidade": int, "clareza": int, "utilidade_clinic
 
 
 def avaliar_com_juiz(explicacao: dict, f: Fatos, cliente=None, config: ConfigLLM | None = None) -> dict | None:
-    """LLM como juiz. Prefira um modelo DIFERENTE (ou maior) do que o que gerou a explicação."""
+    """LLM como juiz. Prefira um modelo DIFERENTE (ou maior) do que o que gerou a explicação.
+
+    Por que outro modelo? Um modelo tende a aprovar o próprio estilo de escrita.
+
+    Retorna: dict com as notas de 1 a 5 e a justificativa, ou None se o juiz não
+    devolver JSON (a etapa segue sem nota, em vez de quebrar).
+    """
     config = config or ConfigLLM()
     cliente = cliente or criar_cliente(config)
+    # temperature=0: queremos a nota mais estável possível entre execuções
     resposta = cliente.chat.completions.create(
         model=config.modelo, temperature=0, response_format={"type": "json_object"},
         messages=[{"role": "system", "content": JUIZ_PROMPT},

@@ -3,19 +3,25 @@
 #   docker compose up --build -d
 #   curl http://localhost:8080/saude
 # Na nuvem, o "replicas" vira regra de autoscaling (docs/arquitetura.md).
+# Aqui o número de réplicas é FIXO; a escala automática está em k8s/ (HPA) e infra/oci/.
 services:
   api:
     build: .
     env_file: [.env]          # LLM_API_KEY, LLM_BASE_URL, LLM_MODELO
+    # "expose" (e não "ports"): a 8000 só é vista dentro da rede do compose.
+    # Com 3 réplicas, publicar a mesma porta no PC daria conflito; quem fica
+    # exposto é só o balanceador.
     expose: ["8000"]
     deploy:
       replicas: 3
       resources:
+        # teto por réplica: uma réplica sobrecarregada não rouba CPU/RAM das outras
         limits: {cpus: "1.0", memory: 512M}
   balanceador:
     image: nginx:1.27-alpine
-    ports: ["8080:80"]
-    volumes: ["./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    ports: ["8080:80"]        # porta do PC : porta do nginx no contêiner
+    volumes: ["./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]   # ro = só leitura
     depends_on:
       api:
         condition: service_healthy   # só liga depois que as réplicas estiverem prontas
+        # "healthy" vem do HEALTHCHECK do Dockerfile (GET /saude)

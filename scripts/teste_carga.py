@@ -6,6 +6,15 @@ Uso (dentro da pasta do repositório):
 Chama o POST /prever sem parar, com várias conexões em paralelo. A CPU das
 réplicas sobe e o autoscaler (HPA no Kubernetes, ou autoscaling da nuvem)
 cria mais réplicas. Quando a carga para, as réplicas voltam ao mínimo.
+
+Onde entra no TC: item 2 (escalabilidade automática). É o "gatilho" da
+demonstração do HPA (prints 11 a 13 em reports/prints/).
+
+Por que /prever e não /explicar? O /prever gasta CPU da própria réplica, que é
+o que o autoscaler mede. O /explicar passa a maior parte do tempo esperando a
+LLM externa (pouca CPU) e ainda gastaria tokens.
+Por que threads (e não processos)? Cada thread passa quase todo o tempo
+esperando a rede, e aí as threads do Python funcionam bem.
 """
 import argparse
 import json
@@ -32,6 +41,7 @@ def trabalhador(url: str, fim: float, corpo: bytes, contagem: dict, trava: threa
 
 
 def main() -> None:
+    """Dispara `--conexoes` threads contra a API por `--minutos` e mostra o placar a cada 15 s."""
     p = argparse.ArgumentParser()
     p.add_argument("url", help="ex.: http://localhost:8081")
     p.add_argument("--minutos", type=float, default=5)

@@ -1,4 +1,16 @@
-"""Carga, limpeza e divisão do dataset BCW (Diagnostic)."""
+"""Carga, limpeza e divisão do dataset BCW (Diagnostic).
+
+Onde entra no TC: base de todos os itens. O AG (item 1), a API (item 2) e a LLM
+(item 3) partem dos mesmos dados e da mesma divisão treino/validação/teste da Fase 1.
+
+Conceito: divisão em três conjuntos disjuntos, para não "escolher pelo teste".
+Usamos a mesma semente da Fase 1, então as 569 amostras caem nos mesmos conjuntos.
+Assim o resultado do AG pode ser comparado direto com o da Fase 1.
+
+Exemplo:
+    X, y = separar_X_y(carregar_dados())
+    d = dividir_dados(X, y)       # d.X_treino, d.X_val, d.X_teste, ...
+"""
 
 from dataclasses import dataclass
 
@@ -49,10 +61,14 @@ def dividir_dados(X: pd.DataFrame, y: pd.Series) -> Divisao:
     1) separa o teste do restante;
     2) separa o treino e validação do que sobrou.
     A estratificação mantém a proporção benigno/maligno igual nos três conjuntos.
+
+    Retorna: Divisao com os seis pedaços (X e y de treino, validação e teste).
     """
+    # 1) teste primeiro: ele fica "trancado" e só é usado na avaliação final
     X_resto, X_teste, y_resto, y_teste = train_test_split(
         X, y, test_size=PROPORCAO_TESTE, stratify=y, random_state=SEED
     )
+    # 2) 0,15 / 0,85 ~ 0,176 do resto = 15% do total para a validação
     X_treino, X_val, y_treino, y_val = train_test_split(
         X_resto, 
         y_resto,

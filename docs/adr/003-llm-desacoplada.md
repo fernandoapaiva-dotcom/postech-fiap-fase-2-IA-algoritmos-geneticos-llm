@@ -1,6 +1,9 @@
 # ADR 003: LLM via API compatível com OpenAI, configurável pelo .env
 
-**Status:** proposta
+**Status:** aceita (07/12/2026). Implementada em `src/interpretacao_llm/` (`cliente.py`, `explicador.py`,
+`avaliacao.py`). Evidências: `reports/llm_avaliacao.csv` (nota 1,0 nas 8 checagens, com e sem few-shot) e o incidente
+do Groq (`docs/ROADMAP.md`): o modelo `llama-3.3-70b-versatile` foi desligado em 16/08/2026 e a troca para
+`openai/gpt-oss-120b` foi feita só no `.env`, sem mudar código.
 
 ## Contexto
 O TC pede uma LLM pré-treinada para explicar os resultados. Há opções pagas (OpenAI), com plano gratuito (Groq, Gemini) e locais (Ollama). Os dados são de pacientes.

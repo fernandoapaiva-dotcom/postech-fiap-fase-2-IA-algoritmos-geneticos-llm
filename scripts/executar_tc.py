@@ -17,6 +17,15 @@ Uso (na pasta tech-challenge/, com o .venv ativado):
 Tudo que é gerado vai para reports/ (tabelas CSV, figuras PNG, JSON) e para o MLflow (mlflow.db).
 O texto do relatório técnico fica em docs/relatorio_tecnico.md (modelo para o grupo completar).
 """
+# Para estudar (fora do --help de propósito):
+# - Onde entra no TC: é o "maestro" dos itens 1, 2 e 3. Cada etapa chama o código de src/.
+# - Conceito central: protocolo treino / validação / teste.
+#     treino     -> o AG busca (fitness em CV);
+#     validação  -> escolhe o vencedor com uma regra fixada ANTES (etapa 3);
+#     teste      -> usado UMA vez (etapa 4), protegido por uma trava em arquivo.
+#   O AG testa centenas de configurações nas mesmas dobras, então o fitness dele é
+#   otimista. Só dados que ele nunca viu dão uma comparação honesta com a Fase 1.
+# - Cada etapa devolve True/False: o main() para na primeira que falhar.
 
 from __future__ import annotations
 
@@ -38,6 +47,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 REPORTS = RAIZ / "reports"
 FIGURAS = REPORTS / "figuras"
 EXPERIMENTOS = REPORTS / "experimentos"
+# Se este arquivo existe, o teste já foi usado e a etapa 4 se recusa a rodar de novo
 TRAVA_TESTE = REPORTS / "TESTE_JA_AVALIADO.json"
 
 log = logging.getLogger("executar_tc")
@@ -45,11 +55,14 @@ log = logging.getLogger("executar_tc")
 # ---------------------------------------------------------------------------
 # Configurações dos experimentos (o TC pede pelo menos 3, variando população, mutação etc.)
 # ---------------------------------------------------------------------------
+# Variamos população e mutação JUNTAS, do "pequeno e conservador" (E1) ao "grande e
+# exploratório" (E3). O nome de cada experimento já diz o que ele testa.
 EXPERIMENTOS_AG = {
     "E1_pop10_mut_fraca": dict(tamanho_populacao=10, prob_mutacao_gene=0.10, intensidade_mutacao=0.05),
     "E2_pop20_mut_media": dict(tamanho_populacao=20, prob_mutacao_gene=0.20, intensidade_mutacao=0.15),
     "E3_pop30_mut_forte": dict(tamanho_populacao=30, prob_mutacao_gene=0.40, intensidade_mutacao=0.30),
 }
+# 3 sementes por configuração: o AG é estocástico, e uma execução só poderia ser sorte.
 SEMENTES = (1, 2, 3)
 N_GERACOES = 15
 
@@ -58,17 +71,27 @@ TREINOS_GRIDSEARCH_FASE1 = 50 * 5
 
 
 def titulo(texto: str) -> None:
+    """Imprime o cabeçalho de uma etapa entre linhas de "="."""
     print(f"\n{'=' * 78}\n{texto}\n{'=' * 78}", flush=True)
 
 
 def carregar_split():
+    """Carrega o dataset e devolve a mesma Divisao treino/validação/teste da Fase 1."""
+    # imports dentro das funções: o --help e cada etapa só carregam o que usam
     from triagem_mama.dados import carregar_dados, dividir_dados, separar_X_y
     X, y = separar_X_y(carregar_dados())
     return dividir_dados(X, y)
 
 
 def metricas_no_conjunto(ind, d, conjunto: str) -> dict:
-    """Treina o indivíduo no TREINO e mede no conjunto pedido ('val' ou 'teste')."""
+    """Treina o indivíduo no TREINO e mede no conjunto pedido ('val' ou 'teste').
+
+    Parâmetros:
+        ind: indivíduo (vencedor do AG ou o da Fase 1).
+        d: Divisao dos dados.
+        conjunto: "val" ou "teste".
+    Retorna: dict de calcular_metricas() + "AUC-ROC" e "AP".
+    """
     from otimizacao_ag.fitness import montar_pipeline, prever_com_limiar
     from triagem_mama.config import CLASSE_POSITIVA
     from triagem_mama.modelagem import calcular_metricas
@@ -78,6 +101,7 @@ def metricas_no_conjunto(ind, d, conjunto: str) -> dict:
     idx = list(pipe.classes_).index(CLASSE_POSITIVA)
     prob = pipe.predict_proba(X_av)[:, idx]
     m = calcular_metricas(y_av, prever_com_limiar(prob, ind.genes["limiar"]))
+    # AUC e AP usam a probabilidade, não a classe: medem o ranking, sem depender do limiar
     from sklearn.metrics import average_precision_score, roc_auc_score
     m["AUC-ROC"] = roc_auc_score((y_av == CLASSE_POSITIVA).astype(int), prob)
     m["AP"] = average_precision_score((y_av == CLASSE_POSITIVA).astype(int), prob)
@@ -85,6 +109,8 @@ def metricas_no_conjunto(ind, d, conjunto: str) -> dict:
 
 
 def individuo_fase1(d):
+    """O campeão da Fase 1 como Individuo (a linha de base da comparação)."""
+    # Random(0) só preenche genes dormentes: o resultado é sempre o mesmo LR
     from otimizacao_ag.cromossomo import individuo_fase1 as fase1
     return fase1(list(d.X_treino.columns), random.Random(0))
 
@@ -93,6 +119,7 @@ def individuo_fase1(d):
 # 0. Ambiente
 # ---------------------------------------------------------------------------
 def etapa_ambiente(args) -> bool:
+    """Etapa 0: confere Python, pacotes, dados, LLM e CPU. Não altera nada."""
     titulo("0. Conferindo o ambiente")
     ok = True
     v = sys.version_info
@@ -131,6 +158,7 @@ def etapa_ambiente(args) -> bool:
 # 1. Testes
 # ---------------------------------------------------------------------------
 def etapa_testes(args) -> bool:
+    """Etapa 1: roda o pytest com a LLM falsa (sem gastar tokens nem depender de internet)."""
     titulo("1. Testes automatizados (pytest)")
     r = subprocess.run([sys.executable, "-m", "pytest", "-q"], cwd=RAIZ,
                        env={**os.environ, "LLM_PROVEDOR": "falso"})
@@ -142,6 +170,11 @@ def etapa_testes(args) -> bool:
 # 2. Experimentos do AG
 # ---------------------------------------------------------------------------
 def etapa_experimentos(args) -> bool:
+    """Etapa 2: roda as 3 configurações do AG x 3 sementes, registrando tudo no MLflow.
+
+    Para cada execução, mede também o melhor indivíduo na VALIDAÇÃO. É isso que a
+    etapa 3 usa para escolher. Saída: reports/experimentos_resumo.csv.
+    """
     import pandas as pd
     from otimizacao_ag.algoritmo import ConfigAG, salvar_resultado
     from otimizacao_ag.rastreamento import executar_ag_rastreado
@@ -183,11 +216,14 @@ def etapa_experimentos(args) -> bool:
 # ---------------------------------------------------------------------------
 # 3. Seleção na validação
 # ---------------------------------------------------------------------------
+# A regra fica escrita no código, e não só na cabeça do grupo: assim ninguém pode
+# ajustá-la depois de ver quem ganhou. Recall vem primeiro pelo mesmo motivo do F2.
 REGRA_SELECAO = ("maior recall (M) na validação -> maior F2 na validação -> menos medidas -> "
                  "maior fitness em CV (regra definida antes de ver os resultados, como na Fase 1)")
 
 
 def etapa_selecionar(args) -> bool:
+    """Etapa 3: aplica REGRA_SELECAO a todas as execuções e salva o vencedor em reports/selecao.json."""
     import pandas as pd
 
     titulo("3. Escolha do vencedor na VALIDAÇÃO")
@@ -197,6 +233,7 @@ def etapa_selecionar(args) -> bool:
         return False
     tab = pd.read_csv(arq)
     print("Regra:", REGRA_SELECAO)
+    # a ordenação É a regra: cada coluna seguinte só desempata a anterior
     ordenada = tab.sort_values(["recall_val", "f2_val", "n_features", "fitness_cv"],
                                ascending=[False, False, True, False])
     vencedor = ordenada.iloc[0].to_dict()
@@ -217,6 +254,8 @@ def etapa_selecionar(args) -> bool:
 
 
 def individuo_vencedor(d):
+    """Reconstrói o vencedor a partir de selecao.json. Devolve (Individuo, dict da seleção)."""
+    # reaproveita o leitor de JSON de treinar_modelo_final.py (scripts/ entra no sys.path no main)
     from importlib import import_module
     sel = json.loads((REPORTS / "selecao.json").read_text(encoding="utf-8"))
     treinar = import_module("treinar_modelo_final")
@@ -227,12 +266,20 @@ def individuo_vencedor(d):
 # 4. Teste final (uma única vez)
 # ---------------------------------------------------------------------------
 def etapa_teste_final(args) -> bool:
+    """Etapa 4: avalia o vencedor e a Fase 1 no TESTE, uma única vez, e cria a trava.
+
+    Por que só uma vez? Se o grupo olhar o teste, mudar algo e avaliar de novo, o
+    teste passa a ser usado para escolher, e deixa de ser uma medida honesta.
+    """
     import pandas as pd
 
     titulo("4. Avaliação final no TESTE (uma única vez)")
     if not (REPORTS / "selecao.json").exists():
         print("❌ rode antes: python scripts/executar_tc.py selecionar")
         return False
+    # A trava: já avaliado -> não reavalia. Devolve True (e não False) para o "tudo"
+    # seguir para as próximas etapas sem tocar no teste.
+    # --rapido passa porque não grava a trava nem vale para o relatório.
     if TRAVA_TESTE.exists() and not args.forcar_teste and not args.rapido:
         print("⚠️ O teste JÁ foi avaliado (reports/TESTE_JA_AVALIADO.json).")
         print("   Reavaliar depois de olhar o resultado vira 'escolher pelo teste' e invalida a comparação.")
@@ -248,6 +295,7 @@ def etapa_teste_final(args) -> bool:
     tabela.insert(0, "Medidas", [individuo_fase1(d).n_features, vencedor.n_features])
     tabela.to_csv(REPORTS / "comparativo_teste.csv")
     print(tabela.round(3).to_string())
+    # fecha a trava: registra quando o teste foi usado e qual era o vencedor
     if not args.rapido:
         TRAVA_TESTE.write_text(json.dumps({"quando": time.strftime("%Y-%m-%d %H:%M"),
                                            "vencedor": sel["vencedor"]["descricao"]}, ensure_ascii=False), encoding="utf-8")
@@ -259,6 +307,8 @@ def etapa_teste_final(args) -> bool:
 # 5. Modelo final para a API
 # ---------------------------------------------------------------------------
 def etapa_modelo_final(args) -> bool:
+    """Etapa 5: gera models/modelo_triagem.joblib (o vencedor, ou a Fase 1 se não houver seleção)."""
+    # subprocesso: reaproveita o script como está, do mesmo jeito que o grupo roda à mão
     titulo("5. Modelo final para a API (models/modelo_triagem.joblib)")
     sel_arq = REPORTS / "selecao.json"
     cmd = [sys.executable, str(RAIZ / "scripts" / "treinar_modelo_final.py")]
@@ -273,6 +323,12 @@ def etapa_modelo_final(args) -> bool:
 # 6. LLM: explicações e avaliação
 # ---------------------------------------------------------------------------
 def etapa_llm(args) -> bool:
+    """Etapa 6: gera explicações para exames da VALIDAÇÃO e mede a qualidade delas.
+
+    Cada exame é explicado duas vezes (sem few-shot e completo), e o efeito do
+    exemplo no prompt pode ser comparado. Saída: reports/llm_avaliacao.csv e
+    reports/llm_exemplos.json. Sem chave de LLM, a etapa é pulada (não falha).
+    """
     import pandas as pd
     from interpretacao_llm.avaliacao import avaliar_com_juiz, checar
     from interpretacao_llm.cliente import ConfigLLM, criar_cliente
@@ -299,6 +355,7 @@ def etapa_llm(args) -> bool:
     escolhidos = list(dict.fromkeys(list(prob.nlargest(n // 3 + 1).index) + list(prob.nsmallest(n // 3).index) + list(perto)))[:n]
 
     linhas, exemplos = [], []
+    # para cada exame: 1) fatos em Python; 2) LLM redige; 3) checagens; 4) juiz (só no "completo")
     for i in escolhidos:
         f = fatos(pipe, d.X_val.loc[[i]], ind.genes["limiar"], id_exame=f"VAL-{i}")
         for variante, few in (("sem few-shot", False), ("completo", True)):
@@ -330,7 +387,13 @@ def etapa_llm(args) -> bool:
 # 7. Relatório de resultados (tabelas + figuras)
 # ---------------------------------------------------------------------------
 def etapa_relatorio(args) -> bool:
+    """Etapa 7: junta os resultados em reports/resultados.md e gera as figuras.
+
+    Só lê o que as etapas anteriores salvaram (não treina nada). Cada seção só
+    aparece se o arquivo dela existir.
+    """
     import matplotlib
+    # backend "Agg": desenha direto em arquivo, sem abrir janela (funciona em servidor)
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     import pandas as pd
@@ -427,6 +490,7 @@ def etapa_relatorio(args) -> bool:
     return True
 
 
+# Ordem das etapas = ordem do "tudo". Cada uma depende dos arquivos da anterior.
 ETAPAS = {
     "ambiente": etapa_ambiente, "testes": etapa_testes, "experimentos": etapa_experimentos,
     "selecionar": etapa_selecionar, "teste-final": etapa_teste_final, "modelo-final": etapa_modelo_final,
@@ -435,6 +499,7 @@ ETAPAS = {
 
 
 def main():
+    """Lê os argumentos da linha de comando e roda a etapa pedida (ou todas, com "tudo")."""
     # O console do Windows usa cp1252 e quebra nos emojis/acentos das mensagens: força UTF-8.
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")

@@ -1,6 +1,7 @@
 # ADR 001: Cromossomo híbrido para o algoritmo genético
 
-**Status:** proposta (rascunho de estudo; o grupo deve revisar)
+**Status:** aceita (07/12/2026). Implementada em `src/otimizacao_ag/cromossomo.py` e validada pelos
+experimentos (`reports/experimentos_resumo.csv`).
 
 ## Contexto
 O modelo da Fase 1 (Regressão Logística, 24 medidas, limiar 0,33) já tem recall de 0,969 e AUC de 0,999 no teste. Otimizar só os hiperparâmetros dele deixaria pouquíssimo espaço para ganho.

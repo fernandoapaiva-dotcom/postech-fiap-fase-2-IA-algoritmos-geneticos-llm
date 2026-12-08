@@ -1,4 +1,12 @@
-"""Modelagem dos pipelines, candidatos a modelo e métricas usadas no projeto."""
+"""Modelagem dos pipelines, candidatos a modelo e métricas usadas no projeto.
+
+Onde entra no TC: é a base da Fase 1 reaproveitada no item 1. O AG monta cada
+indivíduo com criar_pipeline() e avalia com as mesmas dobras de criar_cv().
+Por isso o fitness do AG e o resultado da Fase 1 são comparáveis.
+
+criar_candidatos() é a grade do GridSearchCV da Fase 1: é a "linha de base"
+que o AG tenta superar (50 combinações x 5 dobras = 250 treinos).
+"""
 
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
@@ -19,13 +27,19 @@ from sklearn.preprocessing import StandardScaler
 
 from triagem_mama.config import CLASSE_POSITIVA, CLASSES, SEED
 
-#F2: Combina recall e precisão dando ao recall o dobro do peso. Usamos F2 porque deixar passar um maligno (falso negativo) é pior que pedir um exame a mais para um benigno (falso positivo);
+#F2: Combina recall e precisão dando ao recall o dobro do peso. Usamos F2 porque deixar
+#passar um maligno (falso negativo) é pior que pedir um exame a mais para um benigno
+#(falso positivo). A accuracy não serve: ela trata os dois erros como se custassem igual.
 scorer_f2 = make_scorer(fbeta_score, beta=2, pos_label=CLASSE_POSITIVA)
 scorer_recall = make_scorer(recall_score, pos_label=CLASSE_POSITIVA)
 
 
 def criar_cv(n_splits: int = 5) -> StratifiedKFold:
-    """Validação cruzada estratificada e reprodutível."""
+    """Validação cruzada estratificada e reprodutível.
+
+    shuffle + SEED fixa = as MESMAS 5 dobras toda vez. O fitness do AG usa esta
+    função, então cada indivíduo é medido nas mesmas dobras que a Fase 1 usou.
+    """
     return StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=SEED)
 
 
@@ -101,7 +115,13 @@ def criar_candidatos(colunas) -> dict:
     }
 
 def calcular_metricas(y_real, y_previsto) -> dict:
-    """Métricas do projeto, sempre com maligno (M) como classe 'positiva'."""
+    """Métricas do projeto, sempre com maligno (M) como classe 'positiva'.
+
+    Retorna um dict com recall, precisão, F1, F2, accuracy e as contagens de
+    falsos negativos e falsos positivos. FN é o número que mais importa na triagem:
+    cada FN é um câncer que passou como benigno.
+    """
+    # labels=CLASSES fixa a ordem [B, M], e o ravel() sai sempre como vn, fp, fn, vp
     vn, fp, fn, vp = confusion_matrix(y_real, y_previsto, labels=CLASSES).ravel()
     return {
         "Recall (M)": recall_score(y_real, y_previsto, pos_label=CLASSE_POSITIVA),
