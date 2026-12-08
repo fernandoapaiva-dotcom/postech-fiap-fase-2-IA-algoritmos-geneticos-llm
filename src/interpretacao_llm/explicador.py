@@ -8,6 +8,10 @@ Fluxo:
     pipeline treinado + 1 exame -> fatos(): probabilidade, classe, faixa, fatores que mais pesaram
     fatos -> montar_mensagens(): system prompt (regras) + few-shot + <dados>
     LLM (JSON) -> explicar() devolve o dict + métricas de uso (tokens, latência)
+
+Conceito da disciplina: prompt engineering. Usamos persona (system prompt), regras
+explícitas, delimitadores (<dados>), um exemplo (few-shot) e saída estruturada (JSON).
+O JSON permite checar a resposta automaticamente (avaliacao.py).
 """
 
 from __future__ import annotations
@@ -28,6 +32,8 @@ log = logging.getLogger(__name__)
 # Faixa de atenção proposta na Fase 1: probabilidades intermediárias pedem revisão cuidadosa
 FAIXA_ATENCAO = (0.20, 0.50)
 
+# Tradução dos nomes das colunas do dataset. Mandar "raio (pior valor)" em vez de
+# "radius_worst" evita que a LLM tenha de adivinhar o significado da coluna.
 NOMES_PT = {
     "radius": "raio", "texture": "textura", "perimeter": "perímetro", "area": "área",
     "smoothness": "suavidade", "compactness": "compacidade", "concavity": "concavidade",
@@ -37,12 +43,29 @@ SUFIXOS_PT = {"mean": "média", "se": "variação (erro padrão)", "worst": "pio
 
 
 def nome_legivel(coluna: str) -> str:
+    """Nome da coluna em português.
+
+    Exemplo: nome_legivel("concave points_worst") -> "pontos côncavos (pior valor)".
+    """
+    # rpartition: corta no ÚLTIMO "_", porque "fractal_dimension" já tem um "_" no nome
     medida, _, estat = coluna.rpartition("_")
     return f"{NOMES_PT.get(medida, medida)} ({SUFIXOS_PT.get(estat, estat)})"
 
 
 @dataclass
 class Fatos:
+    """Tudo o que a LLM pode dizer sobre um exame, já calculado em Python.
+
+    Atributos:
+        id_exame: identificador do exame.
+        probabilidade_maligno: saída do modelo, de 0 a 1.
+        limiar: limiar de decisão do modelo (ex.: 0,38 no vencedor do AG).
+        classe_prevista: "maligno" ou "benigno".
+        faixa: "baixa suspeita", "atenção (...)" ou "alta suspeita".
+        fatores: medidas que mais pesaram, cada uma como dict
+            (medida, coluna, desvios, posicao, direcao).
+    """
+
     id_exame: str
     probabilidade_maligno: float
     limiar: float
@@ -80,19 +103,34 @@ def fatos(pipeline, exame: pd.DataFrame, limiar: float, id_exame: str = "exame",
     Contribuição de cada medida:
     - Regressão Logística: coeficiente x valor padronizado (exato para esse modelo);
     - outros modelos: valor padronizado (quão fora da média está), sem direção do modelo.
+
+    Parâmetros:
+        pipeline: pipeline treinado (preprocessador + classificador).
+        exame: DataFrame com UMA linha e as 30 medidas.
+        limiar: limiar de decisão do modelo.
+        id_exame: rótulo que aparece na explicação.
+        n_fatores: quantas medidas listar (as de maior peso).
+    Retorna: Fatos, pronto para virar o bloco <dados> do prompt.
     """
+    # 1) Probabilidade de maligno (o índice da classe "M" vem do próprio modelo)
     idx = list(pipeline.classes_).index(CLASSE_POSITIVA)
     prob = float(pipeline.predict_proba(exame)[0, idx])
+
+    # 2) Valores padronizados (z): quantos desvios-padrão cada medida está da média
+    #    do treino. Só aparecem as medidas que o modelo usa (as da máscara).
     prepro = pipeline.named_steps["preprocessador"]
     colunas = list(prepro.get_feature_names_out())
     z = prepro.transform(exame)[0]
     clf = pipeline.named_steps["classificador"]
 
+    # 3) Contribuição de cada medida. Na LR, coef x z é exatamente quanto cada medida
+    #    soma ao log-odds de maligno. O sinal corrige a ordem das classes no modelo.
     if hasattr(clf, "coef_"):
         sinal = 1 if clf.classes_[1] == CLASSE_POSITIVA else -1
         contrib = sinal * clf.coef_[0] * z
     else:
         contrib = z
+    # 4) As n_fatores de maior peso, em valor absoluto (empurrar para B também conta)
     ordem = np.argsort(-np.abs(contrib))[:n_fatores]
 
     fatores = [{
@@ -103,6 +141,8 @@ def fatos(pipeline, exame: pd.DataFrame, limiar: float, id_exame: str = "exame",
         "direcao": "maligno" if contrib[i] > 0 else "benigno",
     } for i in ordem]
 
+    # 5) Faixa e classe. A classe usa o LIMIAR do modelo (não 0,5): é aqui que a
+    #    escolha "melhor um alarme falso do que um câncer perdido" vira decisão.
     if FAIXA_ATENCAO[0] <= prob <= FAIXA_ATENCAO[1]:
         faixa = "atenção (resultado intermediário, revisar com cuidado)"
     elif prob > FAIXA_ATENCAO[1]:
@@ -112,6 +152,8 @@ def fatos(pipeline, exame: pd.DataFrame, limiar: float, id_exame: str = "exame",
     return Fatos(id_exame, prob, limiar, "maligno" if prob >= limiar else "benigno", faixa, fatores)
 
 
+# Persona + regras. Cada regra fecha uma porta para alucinação: a 2 e a 3 proíbem
+# inventar números e fontes; a 1 e a 4 garantem cautela clínica; a 5 limita o tamanho.
 SYSTEM_PROMPT = """Você é um assistente que explica, para MÉDICOS, o resultado de um modelo de machine learning \
 de apoio à triagem de nódulos de mama (exame citológico por punção aspirativa com agulha fina, PAAF).
 
@@ -146,6 +188,12 @@ EXEMPLO_RESPOSTA = json.dumps({
 
 
 def montar_mensagens(f: Fatos, usar_few_shot: bool = True) -> list[dict]:
+    """Monta a conversa enviada à LLM: system prompt, exemplo (opcional) e os dados do exame.
+
+    O few-shot entra como um diálogo de exemplo (user -> assistant). A LLM imita o
+    formato e o tom da resposta. Desligar (usar_few_shot=False) serve para medir o
+    efeito do exemplo: é a comparação "sem few-shot x completo" da etapa 6.
+    """
     mensagens = [{"role": "system", "content": SYSTEM_PROMPT}]
     if usar_few_shot:
         mensagens += [{"role": "user", "content": EXEMPLO_DADOS}, {"role": "assistant", "content": EXEMPLO_RESPOSTA}]
@@ -154,10 +202,22 @@ def montar_mensagens(f: Fatos, usar_few_shot: bool = True) -> list[dict]:
 
 
 def explicar(f: Fatos, cliente=None, config: ConfigLLM | None = None, usar_few_shot: bool = True) -> dict:
-    """Chama a LLM e devolve {"explicacao": dict | None, "bruto": str, "tokens": int, "latencia_s": float}."""
+    """Chama a LLM e devolve {"explicacao": dict | None, "bruto": str, "tokens": int, "latencia_s": float}.
+
+    Parâmetros:
+        f: fatos do exame (saída de fatos()).
+        cliente: cliente já criado (reaproveitar evita reabrir conexão); se None, cria um.
+        config: modelo e temperatura; se None, lê do .env.
+        usar_few_shot: inclui ou não o exemplo de resposta.
+
+    Exemplo:
+        r = explicar(fatos(pipe, exame, 0.38))
+        r["explicacao"]["resumo"]
+    """
     config = config or ConfigLLM()
     cliente = cliente or criar_cliente(config)
     inicio = time.perf_counter()
+    # response_format json_object: o provedor força a saída a ser um JSON válido
     resposta = cliente.chat.completions.create(
         model=config.modelo, messages=montar_mensagens(f, usar_few_shot),
         temperature=config.temperatura, response_format={"type": "json_object"},
@@ -167,7 +227,9 @@ def explicar(f: Fatos, cliente=None, config: ConfigLLM | None = None, usar_few_s
     try:
         explicacao = json.loads(bruto)
     except json.JSONDecodeError:
+        # não levanta erro: "explicacao" None reprova nas checagens, e a API segue
         explicacao = None
+    # tokens e latência vão para o log e para /metricas (custo e tempo da LLM)
     uso = getattr(resposta, "usage", None)
     tokens = getattr(uso, "total_tokens", 0) if uso else 0
     log.info("LLM %s | exame %s | %d tokens | %.2fs | json_ok=%s",
